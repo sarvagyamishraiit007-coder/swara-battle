@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SwaraBattle — Multilingual Tongue-Twister Arena (IIT Bombay Techfest × Indus AI)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Noto+Sans+Devanagari:wght@500;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+  <div class="bg-grid"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">स्व</div>
+      <div>
+        <div class="brand-title-row">
+          <h1>SwaraBattle</h1>
+          <span class="version-pill">PRO · 9 LANGUAGES</span>
+        </div>
+        <p class="subtitle">Multilingual Tongue-Twister Arena · IIT Bombay Techfest × Indus AI</p>
+      </div>
+    </div>
+
+    <div class="status-cluster">
+      <button id="sfxToggleBtn" class="chip-toggle active" type="button" title="Toggle UI sound chimes">
+        🔔 Sound FX: On
+      </button>
+      <button id="countdownToggleBtn" class="chip-toggle active" type="button" title="Toggle 3-2-1 prep countdown">
+        ⏱ 3-2-1 Prep: On
+      </button>
+      <div id="engineBadge" class="engine-badge engine-browser" title="Checks /api/health for Sarvam AI key">
+        <span class="dot"></span>
+        <span id="engineText">Browser Voice Engine (Public Mode)</span>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Game Modes">
+    <button class="tab active" data-tab="battle" role="tab" aria-selected="true">⚔️ 1v1 Battle</button>
+    <button class="tab" data-tab="solo" role="tab" aria-selected="false">🎯 Solo Arena</button>
+    <button class="tab" data-tab="swara" role="tab" aria-selected="false">🕉️ Swaram &amp; Swaraha Lab</button>
+    <button class="tab" data-tab="studio" role="tab" aria-selected="false">✨ Indus Twister Studio</button>
+    <button class="tab" data-tab="leaderboard" role="tab" aria-selected="false">🏆 Leaderboard</button>
+  </nav>
+
+  <main class="container">
+    <!-- BATTLE + SOLO SHARED ARENA -->
+    <section id="arenaView" class="view active">
+      <!-- 1v1 Battle Setup / Scoreboard -->
+      <div id="battleBar" class="panel battle-bar">
+        <div class="player-card" id="p1Card">
+          <div class="player-top">
+            <span class="player-label">PLAYER 1</span>
+            <span id="p1TurnTag" class="turn-tag">ACTIVE</span>
+          </div>
+          <input id="p1Name" class="player-input" type="text" value="Aarav" maxlength="18" aria-label="Player 1 Name" />
+          <div class="player-score"><span id="p1Score">0</span> <small>pts</small></div>
+        </div>
+
+        <div class="battle-center">
+          <div id="roundBadge" class="round-badge">Round 1 / 3</div>
+          <div id="turnIndicator" class="turn-indicator">Aarav's Turn</div>
+          <div class="battle-actions">
+            <button id="newBattleBtn" class="btn btn-ghost btn-sm" type="button">↻ Reset Match</button>
+          </div>
+        </div>
+
+        <div class="player-card" id="p2Card">
+          <div class="player-top">
+            <span class="player-label">PLAYER 2</span>
+            <span id="p2TurnTag" class="turn-tag hidden">ACTIVE</span>
+          </div>
+          <input id="p2Name" class="player-input" type="text" value="Diya" maxlength="18" aria-label="Player 2 Name" />
+          <div class="player-score"><span id="p2Score">0</span> <small>pts</small></div>
+        </div>
+      </div>
+
+      <!-- Solo Player Bar -->
+      <div id="soloBar" class="panel solo-bar hidden">
+        <div class="solo-profile">
+          <label for="soloName">Challenger:</label>
+          <input id="soloName" class="player-input" type="text" value="Techfest Challenger" maxlength="22" />
+        </div>
+        <div class="solo-stats">
+          <span>🔥 Streak: <strong id="soloStreak">0</strong></span>
+          <span>📊 Avg: <strong id="soloAvg">0</strong> pts</span>
+          <span>⚡ Best Pace: <strong id="soloBestSps">0.0</strong> syl/s</span>
+        </div>
+      </div>
+
+      <!-- Filter Controls -->
+      <div class="controls-row">
+        <div class="control-group">
+          <label for="langFilter">Language</label>
+          <select id="langFilter">
+            <option value="ALL">All Languages (9)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="diffFilter">Difficulty</label>
+          <select id="diffFilter">
+            <option value="ALL">All Levels</option>
+            <option value="Easy">Easy</option>
+            <option value="Medium">Medium</option>
+            <option value="Boss">Boss (Shloka / Rapid)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label>Voice Pace</label>
+          <div class="speed-pills" role="group" aria-label="Reference Voice Pace">
+            <button type="button" class="speed-pill" data-speed="0.75">0.75x Shadow</button>
+            <button type="button" class="speed-pill active" data-speed="1.0">1.0x Normal</button>
+            <button type="button" class="speed-pill" data-speed="1.35">1.35x Boss</button>
+          </div>
+        </div>
+
+        <button id="nextTwisterBtn" class="btn btn-secondary" type="button" title="Shortcut: N">
+          🎲 Next <kbd>N</kbd>
+        </button>
+      </div>
+
+      <!-- Main Challenge Card -->
+      <div class="panel challenge-card">
+        <div class="challenge-header-row">
+          <div class="challenge-meta">
+            <span id="twisterLang" class="pill pill-lang">Sanskrit</span>
+            <span id="twisterDiff" class="pill pill-diff">Boss</span>
+            <span id="twisterTimeTarget" class="pill pill-time">⏱ Target: 12s</span>
+            <span id="twisterSylTarget" class="pill pill-syl">🗣 ~32 syllables</span>
+          </div>
+
+          <button id="phoneticHintToggle" class="btn btn-ghost btn-sm" type="button">
+            🔍 Highlight Swaras &amp; Traps: On
+          </button>
+        </div>
+
+        <!-- Interactive Click-to-Hear Word Stage -->
+        <div class="tap-hint">Tap any word below to hear its individual pronunciation slowly (0.75x):</div>
+        <div id="twisterScript" class="twister-script" aria-live="polite"></div>
+        <p id="twisterRoman" class="twister-roman"></p>
+
+        <div class="swara-box">
+          <div><strong>🎯 Swaram / Phonetic Trap:</strong> <span id="twisterSwara"></span></div>
+          <div class="tip-line"><strong>💡 Shiksha Coach Tip:</strong> <span id="twisterTip"></span></div>
+          <details class="meaning-details">
+            <summary>Show Translation &amp; Cultural Context</summary>
+            <p id="twisterMeaning"></p>
+          </details>
+        </div>
+
+        <!-- Audio & Mic Controls -->
+        <div class="stage-controls">
+          <button id="listenBtn" class="btn btn-outline" type="button" title="Shortcut: L">
+            🔊 Listen to AI Voice <kbd>L</kbd>
+          </button>
+
+          <button id="micBtn" class="btn btn-primary btn-mic" type="button" title="Shortcut: Space">
+            🎙️ Start Speaking <kbd>Space</kbd>
+          </button>
+
+          <div class="pace-readout">
+            <div class="timer-pill" id="timerDisplay">0.0s</div>
+            <div class="sps-pill" id="liveSpsDisplay">0.0 syl/s</div>
+          </div>
+        </div>
+
+        <!-- Countdown Overlay Banner -->
+        <div id="countdownBanner" class="countdown-banner hidden">
+          Get ready... <span id="countdownNum">3</span>
+        </div>
+
+        <canvas id="waveform" class="waveform" width="640" height="58"></canvas>
+
+        <div id="liveTranscriptBox" class="transcript-box hidden">
+          <div class="transcript-label">Captured Speech:</div>
+          <div id="liveTranscript" class="transcript-text">Listening...</div>
+        </div>
+
+        <!-- Fallback manual input if browser has no mic / Web Speech -->
+        <details class="manual-fallback">
+          <summary>No microphone or testing offline? Score via typed phonetic input</summary>
+          <div class="manual-row">
+            <input id="manualInput" type="text" placeholder="Type what you spoke (native script or Romanized)..." />
+            <input id="manualTime" type="number" min="1" max="30" step="0.5" value="6.5" title="Time taken (seconds)" />
+            <button id="manualScoreBtn" class="btn btn-secondary btn-sm" type="button">Score Input</button>
+          </div>
+        </details>
+      </div>
+
+      <!-- Result Card -->
+      <div id="resultCard" class="panel result-card hidden">
+        <div class="result-header">
+          <div>
+            <span id="resultPlayerBadge" class="pill pill-lang">Player 1</span>
+            <h2 id="resultHeadline">Sharp Swaras!</h2>
+          </div>
+          <div class="total-score-circle" id="scoreRing">
+            <span id="resultTotalScore">0</span>
+            <small>/ 100</small>
+          </div>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric">
+            <div class="metric-label">Word Accuracy</div>
+            <div id="metricAccuracy" class="metric-val">0%</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Swara / Vowel Match</div>
+            <div id="metricSwara" class="metric-val">0%</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Fluency Pace</div>
+            <div id="metricPace" class="metric-val">0.0 syl/s</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Speed Bonus</div>
+            <div id="metricSpeed" class="metric-val">+0</div>
+          </div>
+        </div>
+
+        <!-- 4-Axis Shiksha Pronunciation Diagnostics -->
+        <div class="diag-panel">
+          <div class="diag-title">🩺 Shiksha Articulation Diagnostics</div>
+          <div class="diag-grid">
+            <div class="diag-item">
+              <div class="diag-label-row">
+                <span>Swara Matra (Vowel Length)</span>
+                <strong id="diagSwaraVal">0%</strong>
+              </div>
+              <div class="diag-bar"><div id="diagSwaraBar" class="diag-fill"></div></div>
+            </div>
+            <div class="diag-item">
+              <div class="diag-label-row">
+                <span>Mahaprana (Aspiration Control)</span>
+                <strong id="diagAspVal">0%</strong>
+              </div>
+              <div class="diag-bar"><div id="diagAspBar" class="diag-fill"></div></div>
+            </div>
+            <div class="diag-item">
+              <div class="diag-label-row">
+                <span>Murdhanya / Sthana (Place Clarity)</span>
+                <strong id="diagRetroVal">0%</strong>
+              </div>
+              <div class="diag-bar"><div id="diagRetroBar" class="diag-fill"></div></div>
+            </div>
+            <div class="diag-item">
+              <div class="diag-label-row">
+                <span>Laya (Rhythm vs. Target Time)</span>
+                <strong id="diagPaceVal">0%</strong>
+              </div>
+              <div class="diag-bar"><div id="diagPaceBar" class="diag-fill"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="word-diff-section">
+          <div class="word-diff-title">Word-by-Word Phonetic Breakdown (tap any missed word to hear it):</div>
+          <div id="wordDiff" class="word-diff"></div>
+        </div>
+
+        <div id="coachFeedback" class="coach-feedback"></div>
+
+        <div class="result-actions">
+          <button id="retryBtn" class="btn btn-ghost" type="button">↻ Retry Same Twister</button>
+          <button id="shareResultBtn" class="btn btn-outline" type="button">📋 Copy Scorecard</button>
+          <button id="advanceBtn" class="btn btn-primary" type="button">Next Turn / Challenge →</button>
+        </div>
+      </div>
+
+      <!-- Battle Winner Banner -->
+      <div id="winnerBanner" class="panel winner-banner hidden">
+        <div class="trophy">🏆</div>
+        <h2 id="winnerTitle">Player 1 Wins the SwaraBattle!</h2>
+        <p id="winnerSubtitle"></p>
+        <div class="winner-actions">
+          <button id="shareBattleBtn" class="btn btn-outline" type="button">📋 Share Match Result</button>
+          <button id="playAgainBattleBtn" class="btn btn-primary" type="button">⚔️ Play New 3-Round Battle</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SWARAM & SWARAHA LAB -->
+    <section id="swaraView" class="view">
+      <div class="panel intro-panel">
+        <h2>🕉️ Swaram &amp; Swaraha Lab (Shiksha Phonetics)</h2>
+        <p>
+          In Indian linguistic science (<em>Shiksha</em>), <strong>Swaras (स्वराः)</strong> are pure vowels whose duration
+          (<em>Hrasva</em> = 1 matra, <em>Dirgha</em> = 2 matras) and <strong>Pancha-Sthana</strong> (articulation place) determine meaning.
+          Train your ear with any card below before entering the Arena.
+        </p>
+      </div>
+      <div id="swaraGrid" class="swara-grid"></div>
+    </section>
+
+    <!-- INDUS TWISTER STUDIO -->
+    <section id="studioView" class="view">
+      <div class="panel studio-panel">
+        <h2>✨ Indus / Sarvam AI Twister Studio</h2>
+        <p>
+          Generate brand-new multilingual tongue twisters tailored to specific <em>Swaras</em> or Techfest themes.
+          If a Sarvam API key is configured on your server, it calls <strong>Sarvam 105B</strong> live; otherwise, generate a ready-to-paste prompt for
+          <a href="https://indus.sarvam.ai/" target="_blank" rel="noopener noreferrer">indus.sarvam.ai</a> and import the result!
+        </p>
+
+        <div class="studio-form">
+          <div class="control-group">
+            <label for="genLang">Target Language</label>
+            <select id="genLang">
+              <option value="Hindi">Hindi (हिन्दी)</option>
+              <option value="Sanskrit">Sanskrit (संस्कृतम्)</option>
+              <option value="Marathi">Marathi (मराठी)</option>
+              <option value="Tamil">Tamil (தமிழ்)</option>
+              <option value="Bengali">Bengali (বাংলা)</option>
+              <option value="Telugu">Telugu (తెలుగు)</option>
+              <option value="Gujarati">Gujarati (ગુજરાતી)</option>
+              <option value="Kannada">Kannada (ಕನ್ನಡ)</option>
+              <option value="Hinglish">Hinglish (Code-Mix)</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label for="genTopic">Theme / Swara Focus</label>
+            <input id="genTopic" type="text" value="IIT Bombay Techfest robotics &amp; Dirgha Swaras" />
+          </div>
+          <div class="control-group">
+            <label for="genDiff">Difficulty</label>
+            <select id="genDiff">
+              <option value="Easy">Easy</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="Boss">Boss</option>
+            </select>
+          </div>
+          <button id="generateTwisterBtn" class="btn btn-primary" type="button">⚡ Generate with Indus / Sarvam AI</button>
+        </div>
+
+        <div id="studioPromptFallback" class="studio-box hidden">
+          <div class="studio-box-header">
+            <strong>📋 Prompt for indus.sarvam.ai (No API key detected on server)</strong>
+            <button id="copyPromptBtn" class="btn btn-ghost btn-sm" type="button">Copy Prompt</button>
+          </div>
+          <pre id="indusPromptText"></pre>
+        </div>
+
+        <div class="studio-import">
+          <h3>Add Custom Twister to Arena</h3>
+          <div class="import-grid">
+            <input id="customScript" type="text" placeholder="Native script (e.g., टमाटर टोकरी में टपक टपक टपके)" />
+            <input id="customRoman" type="text" placeholder="Romanized (e.g., tamatar tokri mein tapak tapak tapke)" />
+            <input id="customMeaning" type="text" placeholder="English meaning" />
+            <input id="customSwara" type="text" placeholder="Swara / consonant trap (e.g., Retroflex ट + long आ)" />
+          </div>
+          <button id="addCustomBtn" class="btn btn-secondary" type="button">➕ Add &amp; Play in Arena</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- LEADERBOARD -->
+    <section id="leaderboardView" class="view">
+      <div class="panel">
+        <div class="lb-header">
+          <div>
+            <h2>🏆 Hall of Swara Champions</h2>
+            <p class="muted">Scores saved locally in your browser. Beat a Boss-level Sanskrit Shloka for maximum bragging rights!</p>
+          </div>
+          <button id="clearLbBtn" class="btn btn-ghost btn-sm" type="button">Clear Scores</button>
+        </div>
+        <div class="table-wrap">
+          <table class="lb-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Player</th>
+                <th>Language</th>
+                <th>Score</th>
+                <th>Accuracy</th>
+                <th>Pace</th>
+                <th>Time</th>
+                <th>Engine</th>
+              </tr>
+            </thead>
+            <tbody id="lbBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Built for <strong>IIT Bombay Techfest</strong> · Inspired by <em>Swaram, Swaraha &amp; Indus (Sarvam AI)</em></span>
+    <span>Shortcuts: <kbd>Space</kbd> Speak/Stop · <kbd>L</kbd> Listen · <kbd>N</kbd> Next</span>
+  </footer>
+
+  <script src="twisters.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
